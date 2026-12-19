@@ -25,15 +25,23 @@ jobs:
 
       - name: Verify zero sorry, zero custom axioms, and zero external packages
         run: |
-          if grep -rnE '\b(sorry|admit)\b|^\s*axiom\b' ProofGate/ ProofGate.lean Main.lean; then
-            echo "ERROR: Forbidden sorry/admit/custom axiom found in source!" >&2
-            exit 1
-          fi
-          if grep -q '\[\[require\]\]' lakefile.toml; then
-            echo "ERROR: External Lake dependency found!" >&2
-            exit 1
-          fi
-          echo "Source hygiene verified: 0 sorry, 0 custom axioms, 0 external packages."
+          python3 - <<'PY'
+          import pathlib, re
+          for path in sorted(pathlib.Path(".").rglob("*.lean")):
+              if ".lake" in path.parts:
+                  continue
+              src = path.read_text(encoding="utf-8")
+              # Strip block comments, line comments, and string literals before token check
+              src = re.sub(r"/-.*?-/", "", src, flags=re.S)
+              src = re.sub(r"--.*", "", src)
+              src = re.sub(r'"(?:\\.|[^"\\])*"', '""', src)
+              if re.search(r"\b(sorry|admit|axiom)\b", src):
+                  raise SystemExit(f"Forbidden sorry/admit/axiom token in {path}")
+          lakefile = pathlib.Path("lakefile.toml").read_text(encoding="utf-8")
+          if "[[require]]" in lakefile:
+              raise SystemExit("External Lake dependency found!")
+          print("Source hygiene verified: 0 sorry, 0 custom axioms, 0 external packages.")
+          PY
 
       - name: Kernel-check all theorems & compile native verified binary (`lake build`)
         run: |
