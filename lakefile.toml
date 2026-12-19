@@ -1,0 +1,10 @@
+name = "proofgate"
+version = "1.0.0"
+defaultTargets = ["ProofGate", "proofgate"]
+
+[[lean_lib]]
+name = "ProofGate"
+
+[[lean_exe]]
+name = "proofgate"
+root = "Main"

@@ -1,0 +1,10 @@
+# Enforce 100.0% Pure Lean classification on GitHub Linguist
+*.lean linguist-language=Lean
+ProofGate/*.lean linguist-language=Lean
+
+docs/** linguist-documentation
+*.md linguist-documentation
+*.yml linguist-documentation
+*.toml linguist-documentation
+lean-toolchain linguist-documentation
+LICENSE linguist-documentation

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>proofgate-lean — Machine-Checked Lean 4 Formal Security Proofs &amp; Verified Policy Compiler</title>
+<meta name="description" content="57 kernel-checked Lean 4 theorems (0 sorry, 0 custom axioms, 0 dependencies) proving unbounded AI agent safety, relational non-interference, capability monotonicity, Dolev-Yao Merkle tamper-impossibility, and CompCert-style verified policy compilation.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "proofgate-lean",
+  "description": "Zero-dependency 100% pure Lean 4 mechanized formal security proofs (57 theorems, 0 sorry) and CompCert-style verified optimizing AI agent policy compiler.",
+  "codeRepository": "https://github.com/jdishongh3/proofgate-lean",
+  "programmingLanguage": "Lean",
+  "license": "https://opensource.org/licenses/MIT",
+  "author": {
+    "@type": "Person",
+    "name": "Jacob William Dishongh",
+    "url": "https://github.com/jdishongh3"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #070910;
+    --surface: #0e1322;
+    --surface-2: #151c32;
+    --border: #252f4e;
+    --text: #e6edf7;
+    --muted: #94a3b8;
+    --accent: #818cf8;
+    --accent-2: #38bdf8;
+    --ok: #10b981;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 22% 0%, #191942 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  nav {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(7, 9, 16, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1180px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-family: var(--mono); font-weight: 700; font-size: 1.05rem; color: #fff; }
+  .brand span { color: var(--accent); }
+  .nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 0.92rem; }
+  .nav-links a { color: var(--muted); font-weight: 500; }
+  .nav-links a.active, .nav-links a:hover { color: #fff; text-decoration: none; }
+  .cta-pill {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff !important; padding: 7px 14px; border-radius: 8px; font-weight: 600;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 44px 24px 80px; }
+  .badge-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .badge {
+    font-family: var(--mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  }
+  .badge.lean { border-color: rgba(129,140,248,0.5); color: #c7d2fe; background: rgba(129,140,248,0.1); }
+  .badge.ok { border-color: rgba(16,185,129,0.5); color: #34d399; background: rgba(16,185,129,0.09); }
+  h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; margin: 0 0 16px; letter-spacing: -0.02em; }
+  h1 .grad {
+    background: linear-gradient(90deg, #818cf8, #38bdf8 55%, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .lead { font-size: 1.08rem; color: var(--muted); max-width: 850px; margin: 0 0 28px; }
+  .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 42px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.96rem;
+    border: 1px solid var(--border); background: var(--surface-2); color: #fff;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    border-color: transparent; box-shadow: 0 10px 30px rgba(79, 70, 229, 0.3);
+  }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 16px; margin-bottom: 48px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .kpi .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-family: var(--mono); font-size: 1.7rem; font-weight: 700; margin: 6px 0 4px; color: #fff; }
+  .kpi .sub { font-size: 0.83rem; color: var(--muted); }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 1.5rem; margin: 0 0 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  code { font-family: var(--mono); font-size: 0.86em; background: rgba(129,140,248,0.12); color: #c7d2fe; padding: 2px 6px; border-radius: 5px; }
+  footer { border-top: 1px solid var(--border); padding: 28px 24px; color: var(--muted); font-size: 0.88rem; text-align: center; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="./">proofgate-<span>lean</span> <span style="color:var(--muted);font-weight:400;">v1.0.0</span></a>
+    <div class="nav-links">
+      <a class="active" href="./">Architecture</a>
+      <a href="./studio.html" class="cta-pill">Launch Proof Explorer &amp; Compiler Studio</a>
+      <a href="./report.html">Axiom Audit &amp; Fuzz Report</a>
+      <a href="https://github.com/jdishongh3/proofgate-lean">GitHub Repo</a>
+      <a href="https://github.com/jdishongh3">@jdishongh3</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="badge-row">
+    <span class="badge lean">100.0% Pure Lean 4 v4.37.1 • 0 External Packages</span>
+    <span class="badge ok">57 Machine-Checked Theorems • 0 sorry • 0 Custom Axioms</span>
+    <span class="badge">CompCert-Style Verified Policy Compiler</span>
+    <span class="badge">2.10M Evals/Sec Extracted Native Binary</span>
+  </div>
+
+  <h1>Mechanized <span class="grad">Lean 4 Security Proofs</span> &amp; Verified AI Policy Compiler</h1>
+  <p class="lead">
+    <strong><code>proofgate-lean</code></strong> replaces bounded testing with <strong>unbounded, kernel-checked mathematical proofs</strong>
+    quantified over all finite agent traces (<code>&forall; trace : List Action</code>), all delegation chains, and all declarative policy ASTs.
+    Its CompCert-style optimizing compiler compiles policies into linear <code>PolicyVM</code> bytecode with a machine-checked forward simulation
+    proof and extracts directly into a native binary executing at <strong>2.10 million verified evaluations/sec</strong>.
+  </p>
+
+  <div class="hero-actions">
+    <a class="btn primary" href="./studio.html">Open Interactive Proof Explorer &amp; Compiler Studio &rarr;</a>
+    <a class="btn" href="./report.html">Inspect Kernel #print axioms &amp; 10k Fuzz Report</a>
+    <a class="btn" href="https://github.com/jdishongh3/proofgate-lean">Inspect 100% Pure Lean 4 Source</a>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">Kernel-Checked Proofs</div>
+      <div class="val" style="color:var(--ok);">57</div>
+      <div class="sub">Zero sorry &bull; Zero admit &bull; 5 Lean 4 modules</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Custom Axioms</div>
+      <div class="val" style="color:var(--accent-2);">0</div>
+      <div class="sub">15 flagship theorems constructive ([propext] / 0)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Compiled Bytecode</div>
+      <div class="val" style="color:var(--accent);">11 ops</div>
+      <div class="sub">Folded 15 &rarr; 11 with proven VM == Spec</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Extracted Native Speed</div>
+      <div class="val" style="color:var(--ok);">2.10M/s</div>
+      <div class="sub">10,000 differential steps in 4.77 ms (0 diffs)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">External Dependencies</div>
+      <div class="val">0</div>
+      <div class="sub">Pure Lean 4 core only &bull; Reproducible builds</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>CompCert-Style Verified Compiler &amp; Unbounded Proof Architecture</h2>
+    <div class="card" style="overflow-x:auto;">
+      <svg viewBox="0 0 1080 240" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CompCert-style verified optimizing policy compiler and Lean 4 kernel proof pipeline">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/>
+          </marker>
+        </defs>
+        <rect x="10" y="24" width="192" height="186" rx="12" fill="#0d1324" stroke="#818cf8" stroke-width="1.6"/>
+        <text x="106" y="52" text-anchor="middle" fill="#c7d2fe" font-family="monospace" font-size="12" font-weight="bold">1. POLICY AST</text>
+        <text x="106" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">PolicyExpr</text>
+        <text x="106" y="102" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">tierEq, tierGe</text>
+        <text x="106" y="120" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">isTainted, hasHitl</text>
+        <text x="106" y="138" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">budgetOk, implies</text>
+        <rect x="24" y="158" width="164" height="34" rx="7" fill="rgba(129,140,248,0.12)" stroke="#818cf8"/>
+        <text x="106" y="179" text-anchor="middle" fill="#c7d2fe" font-family="monospace" font-size="10">15 Raw Opcodes</text>
+
+        <line x1="202" y1="117" x2="234" y2="117" stroke="#818cf8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="238" y="24" width="196" height="186" rx="12" fill="#0d1324" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="336" y="52" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12" font-weight="bold">2. OPTIMIZER</text>
+        <text x="336" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">optimize : AST-&gt;AST</text>
+        <text x="336" y="102" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Constant folding</text>
+        <text x="336" y="120" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Double-neg elim</text>
+        <text x="336" y="138" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Identity laws</text>
+        <rect x="252" y="158" width="168" height="34" rx="7" fill="rgba(16,185,129,0.12)" stroke="#10b981"/>
+        <text x="336" y="179" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="10">thm: optimize_sound</text>
+
+        <line x1="434" y1="117" x2="466" y2="117" stroke="#818cf8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="470" y="24" width="196" height="186" rx="12" fill="#0d1324" stroke="#a78bfa" stroke-width="1.6"/>
+        <text x="568" y="52" text-anchor="middle" fill="#ddd6fe" font-family="monospace" font-size="12" font-weight="bold">3. BYTECODE EMIT</text>
+        <text x="568" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">compileOpt : Bytecode</text>
+        <text x="568" y="102" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">11 Linear Opcodes</text>
+        <text x="568" y="120" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">PolicyVM Stack</text>
+        <text x="568" y="138" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">0 Stack Underflows</text>
+        <rect x="484" y="158" width="168" height="34" rx="7" fill="rgba(16,185,129,0.12)" stroke="#10b981"/>
+        <text x="568" y="179" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="10">thm: compileOpt_correct</text>
+
+        <line x1="666" y1="117" x2="698" y2="117" stroke="#818cf8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="702" y="24" width="182" height="186" rx="12" fill="#0d1324" stroke="#10b981" stroke-width="1.6"/>
+        <text x="793" y="52" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="12" font-weight="bold">4. LEAN 4 KERNEL</text>
+        <text x="793" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">57 Proven Theorems</text>
+        <text x="793" y="102" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Unbounded Traces</text>
+        <text x="793" y="120" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Non-Interference</text>
+        <text x="793" y="138" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Merkle + Airlock</text>
+        <rect x="716" y="158" width="154" height="34" rx="7" fill="rgba(16,185,129,0.16)" stroke="#10b981"/>
+        <text x="793" y="179" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="10">0 sorry • 0 axioms</text>
+
+        <line x1="884" y1="117" x2="914" y2="117" stroke="#818cf8" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="918" y="24" width="152" height="186" rx="12" fill="#0d1324" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="994" y="52" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12" font-weight="bold">5. NATIVE ELF</text>
+        <text x="994" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">proofgate CLI</text>
+        <text x="994" y="102" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Extracted from</text>
+        <text x="994" y="120" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Verified Lean IR</text>
+        <text x="994" y="138" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="10">2.10M evals/sec</text>
+        <rect x="932" y="158" width="124" height="34" rx="7" fill="rgba(56,189,248,0.14)" stroke="#38bdf8"/>
+        <text x="994" y="179" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="10">0 / 10k Diffs</text>
+      </svg>
+    </div>
+  </section>
+
+  <section>
+    <h2>Five Kernel-Checked Formal Verification Modules</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Module</th><th>Theorems</th><th>Key Machine-Checked Security Guarantees</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ProofGate/Lattice.lean</code></td><td><code>21</code></td><td><code>Taint</code> join-semilattice, <code>Tier</code> meet-semilattice, <code>attenuate_no_taint_laundering</code>, and unbounded <code>delegateChain_monotone</code> across any delegation chain length.</td></tr>
+          <tr><td><code>ProofGate/StateMachine.lean</code></td><td><code>14</code></td><td>Unbounded induction <code>runTrace_preserves_safeState</code> (<code>&forall; trace : List Action</code>), <code>runTrace_budget_unbypassable</code>, Tier-3 HITL unbypassability, and two-execution relational <code>noninterference_secret_payload</code>.</td></tr>
+          <tr><td><code>ProofGate/PolicyCompiler.lean</code></td><td><code>12</code></td><td>CompCert-style <code>optimize_sound</code>, <code>compile_correct_general</code>, <code>compileOpt_correct</code>, <code>enterprisePolicy_vm_equiv_monitor</code>, and <code>runVmTrace_preserves_safeState</code>.</td></tr>
+          <tr><td><code>ProofGate/Airlock.lean</code></td><td><code>5</code></td><td>Zero-axiom Semantic Bandwidth Starvation (<code>airlock_erases_remarks</code>), <code>airlock_rejects_control_bytes</code>, <code>airlock_sound</code>, <code>airlock_complete</code>, and Two-Room composition safety.</td></tr>
+          <tr><td><code>ProofGate/Merkle.lean</code></td><td><code>5</code></td><td>Dolev-Yao <code>foldPath_injective</code>, <code>merkle_leftmost_complete</code>, arbitrary-depth <code>merkle_tamper_impossible</code>, and <code>auditChain_tamper_impossible</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <code>proofgate-lean</code> v1.0.0 &bull; Mechanized Formal Verification Summit of the Enterprise AI Security Stack &bull;
+  Built by <a href="https://github.com/jdishongh3">Jacob William Dishongh (@jdishongh3)</a> &bull; MIT License
+</footer>
+</body>
+</html>

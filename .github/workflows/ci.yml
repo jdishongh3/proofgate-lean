@@ -1,0 +1,59 @@
+name: proofgate-lean CI (100% Pure Lean 4 Kernel Proofs + Verified Compiler)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-lean4-proofs:
+    name: Lean 4 v4.37.1 Kernel Proof Check + Axiom Audit + Native Binary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & exact pinned Lean 4 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify zero sorry, zero custom axioms, and zero external packages
+        run: |
+          if grep -rnE '\b(sorry|admit)\b|^\s*axiom\b' ProofGate/ ProofGate.lean Main.lean; then
+            echo "ERROR: Forbidden sorry/admit/custom axiom found in source!" >&2
+            exit 1
+          fi
+          if grep -q '\[\[require\]\]' lakefile.toml; then
+            echo "ERROR: External Lake dependency found!" >&2
+            exit 1
+          fi
+          echo "Source hygiene verified: 0 sorry, 0 custom axioms, 0 external packages."
+
+      - name: Kernel-check all theorems & compile native verified binary (`lake build`)
+        run: |
+          lean --version
+          lake build
+
+      - name: Kernel-verified `#print axioms` audit across all 23 flagship theorems
+        run: |
+          OUT=$(lake env lean ProofGate/Audit.lean 2>&1)
+          echo "$OUT"
+          if echo "$OUT" | grep -qi "sorry"; then
+            echo "ERROR: sorryAx detected by Lean 4 kernel!" >&2
+            exit 1
+          fi
+          echo "Kernel axiom audit passed cleanly."
+
+      - name: Execute verified native CLI (compile, demo, 10k differential fuzz, theorems)
+        run: |
+          ls -lh .lake/build/bin/proofgate
+          ./.lake/build/bin/proofgate compile
+          ./.lake/build/bin/proofgate demo
+          ./.lake/build/bin/proofgate fuzz
+          ./.lake/build/bin/proofgate theorems
