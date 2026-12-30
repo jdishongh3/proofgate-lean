@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kernel #print axioms Audit &amp; 10k Differential Fuzz Report — proofgate-lean</title>
-<meta name="description" content="Verbatim Lean 4 v4.37.1 kernel #print axioms verification across 23 flagship theorems (0 sorryAx, 0 custom axioms) and 2.10M evals/sec native differential fuzzing evidence.">
+<meta name="description" content="Verbatim Lean 4 v4.37.1 kernel #print axioms verification across 100% of all 106 public theorems (115 total, 0 sorryAx, 0 custom axioms, 105/106 zero-Classical.choice) and 2.09M dual-execution evals/sec native differential fuzzing evidence.">
 <style>
   :root {
     --bg: #070910;
@@ -73,49 +73,59 @@
     <table>
       <thead><tr><th>Lean 4 Module</th><th>Theorems</th><th><code>sorry</code> / <code>admit</code></th><th>Custom Axioms</th><th>Verification Status</th></tr></thead>
       <tbody>
-        <tr><td><code>ProofGate/Lattice.lean</code></td><td><code>21</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
-        <tr><td><code>ProofGate/StateMachine.lean</code></td><td><code>14</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
-        <tr><td><code>ProofGate/PolicyCompiler.lean</code></td><td><code>12</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
-        <tr><td><code>ProofGate/Airlock.lean</code></td><td><code>5</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
-        <tr><td><code>ProofGate/Merkle.lean</code></td><td><code>5</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
-        <tr><td><strong>Total</strong></td><td><strong><code>57</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>0</code></strong></td><td class="ok">26 / 26 LAKE JOBS OK</td></tr>
+        <tr><td><code>ProofGate/Lattice.lean</code></td><td><code>29</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
+        <tr><td><code>ProofGate/StateMachine.lean</code></td><td><code>22</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
+        <tr><td><code>ProofGate/PolicyCompiler.lean</code></td><td><code>29</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
+        <tr><td><code>ProofGate/Airlock.lean</code></td><td><code>17</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
+        <tr><td><code>ProofGate/Merkle.lean</code></td><td><code>18</code></td><td><code>0</code></td><td><code>0</code></td><td class="ok">KERNEL VERIFIED</td></tr>
+        <tr><td><strong>Total (106 public + 9 private)</strong></td><td><strong><code>115</code></strong></td><td><strong><code>0</code></strong></td><td><strong><code>0</code></strong></td><td class="ok">26 / 26 LAKE JOBS OK</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="card">
-    <h2>2. Verbatim Lean 4 Kernel Output (`lake env lean ProofGate/Audit.lean`)</h2>
+    <h2>2. Verbatim Lean 4 Kernel Output Summary (`lake env lean ProofGate/Audit.lean` — 106/106 Public Theorems)</h2>
     <pre>'ProofGate.Taint.join_comm' does not depend on any axioms
 'ProofGate.Taint.join_assoc' does not depend on any axioms
+'ProofGate.Tier.le_trans' does not depend on any axioms
 'ProofGate.attenuate_le_parent' depends on axioms: [propext]
 'ProofGate.attenuate_no_taint_laundering' depends on axioms: [propext]
 'ProofGate.delegateChain_monotone' depends on axioms: [propext]
 'ProofGate.runTrace_preserves_safeState' depends on axioms: [propext]
 'ProofGate.runTrace_budget_unbypassable' depends on axioms: [propext]
-'ProofGate.runTrace_all_committed_safe' depends on axioms: [propext]
+'ProofGate.runTrace_taint_monotone' depends on axioms: [propext]
+'ProofGate.sticky_taint_injection_blocked' depends on axioms: [propext]
 'ProofGate.noninterference_secret_payload' depends on axioms: [propext]
-'ProofGate.hostile_tainted_injection_blocked' depends on axioms: [propext]
+'ProofGate.noninterference_committedLog' depends on axioms: [propext]
+'ProofGate.delegateChain_never_expands_authority' depends on axioms: [propext]
 'ProofGate.airlock_erases_remarks' does not depend on any axioms
-'ProofGate.airlock_rejects_control_bytes' depends on axioms: [propext]
 'ProofGate.airlock_sound' depends on axioms: [propext]
-'ProofGate.airlock_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ProofGate.twoRoomStep_preserves_safeState' depends on axioms: [propext]
-'ProofGate.merkle_leftmost_complete' depends on axioms: [propext, Quot.sound]
+'ProofGate.airlock_complete' depends on axioms: [propext, Quot.sound]
+'ProofGate.twoRoom_noninterference' depends on axioms: [propext]
+'ProofGate.merkle_root_injective' does not depend on any axioms
+'ProofGate.merkle_verify_sound' depends on axioms: [propext, Quot.sound]
 'ProofGate.merkle_tamper_impossible' depends on axioms: [propext]
-'ProofGate.auditChain_tamper_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ProofGate.optimize_sound' depends on axioms: [propext, Classical.choice]
-'ProofGate.compile_correct_general' depends on axioms: [propext, Classical.choice]
-'ProofGate.compileOpt_correct' depends on axioms: [propext, Classical.choice]
-'ProofGate.enterprisePolicy_vm_equiv_monitor' depends on axioms: [propext, Classical.choice]
-'ProofGate.runVmTrace_preserves_safeState' depends on axioms: [propext, Classical.choice]
-AXIOM AUDIT PASSED: ZERO sorryAx, ZERO custom axioms!</pre>
+'ProofGate.auditChain_tamper_impossible' does not depend on any axioms
+'ProofGate.auditChain_unbounded_tamper_impossible' does not depend on any axioms
+'ProofGate.optimize_sound' depends on axioms: [propext]
+'ProofGate.execVM_append' does not depend on any axioms
+'ProofGate.compile_correct_general' depends on axioms: [propext]
+'ProofGate.compileOpt_correct' depends on axioms: [propext]
+'ProofGate.verifyBytecode_sound' depends on axioms: [propext]
+'ProofGate.compileOpt_verifyBytecode' depends on axioms: [propext]
+'ProofGate.enterprisePolicy_vm_equiv_monitor' depends on axioms: [propext]
+'ProofGate.runVmTrace_preserves_safeState' depends on axioms: [propext]
+'ProofGate.twoRoomVm_noninterference' depends on axioms: [propext]
+STRICT AXIOM ALLOWLIST AUDIT PASSED: 106/106 public theorems audited
+  (29 zero-axiom, 66 [propext]-only, 10 [propext, Quot.sound], 1 stdlib String.any, 0 forbidden!)</pre>
   </div>
 
   <div class="card">
-    <h2>3. Extracted Native Binary Verification (`compile`, `demo`, `fuzz`)</h2>
+    <h2>3. Extracted Native Binary Verification (`compile`, `fuzz`, `verify`)</h2>
     <pre>=== ./.lake/build/bin/proofgate compile ===
  Unoptimized Bytecode Length : 15 instructions
  Optimized Bytecode Length   : 11 instructions (dead double-negation &amp; const folded!)
+ Static Bytecode Verifier    : PASS (stack-safe, depth 0 -&gt; 1)
    [0] CMP_TIER_EQ ProofGate.Tier.t3Irrev
    [1] LOAD_HITL
    [2] OP_IMP
@@ -129,13 +139,17 @@ AXIOM AUDIT PASSED: ZERO sorryAx, ZERO custom axioms!</pre>
    [10] OP_AND
 
 === ./.lake/build/bin/proofgate fuzz ===
- Steps Evaluated       : 10000
- Room-1 Airlock Blocks : 5310 (control-byte &amp; domain smuggling)
- Room-2 VM Decisions   : 3518 ALLOW / 1172 DENY
- VM vs Spec Mismatches : 0
- Delegation Escalations: 0
- Elapsed / Throughput  : 4.768716 ms (2097000.534316 evals/sec)
- RESULT: 10,000 / 10,000 VERIFIED — ZERO MISMATCHES, ZERO ESCALATIONS</pre>
+ Steps Evaluated        : 10000
+ Room-1 Airlock Blocks  : 5620 (incl. 614 MAX_STEP_COST overflows)
+ Room-2 VM Decisions    : 1991 ALLOW / 2389 DENY (incl. 1809 budget-cap blocks)
+ VM vs Spec Mismatches  : 0
+ Non-Interference Diffs : 0
+ Delegation Escalations : 0
+ Elapsed / Throughput   : 4.789568 ms (2087870.972914 evals/sec)
+ RESULT: 10,000 / 10,000 VERIFIED — ZERO MISMATCHES, FULL GATE COVERAGE
+
+=== ./.lake/build/bin/proofgate verify ===
+ SELF-TEST SUMMARY: 23 PASSED, 0 FAILED</pre>
   </div>
 </main>
 </body>

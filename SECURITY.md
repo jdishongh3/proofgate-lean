@@ -2,7 +2,7 @@
 
 ## Scope (`proofgate-lean`)
 
-**`proofgate-lean`** ([https://github.com/jdishongh3/proofgate-lean](https://github.com/jdishongh3/proofgate-lean)) is part of the `@jdishongh3` Sovereign Security Architecture, providing zero-dependency Lean 4 mechanized formal security proofs (`57` kernel-checked theorems, `0 sorry`, `0` custom axioms) and a CompCert-style verified optimizing AI policy compiler (`PolicyExpr` -> `PolicyVM`).
+**`proofgate-lean`** ([https://github.com/jdishongh3/proofgate-lean](https://github.com/jdishongh3/proofgate-lean)) is part of the `@jdishongh3` Sovereign Security Architecture, providing zero-dependency Lean 4 mechanized formal security proofs (`115` kernel-checked theorems — `106` public + `9` private helpers, `0 sorry`, `0` custom axioms, `100%` public kernel `#print axioms` allowlist audited) and a CompCert-style verified optimizing AI policy compiler (`PolicyExpr` -> `PolicyVM`) with a verified static bytecode stack verifier.
 
 ## Covered Security Boundaries
 

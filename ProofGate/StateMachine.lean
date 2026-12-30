@@ -272,4 +272,130 @@ theorem hostile_tainted_injection_blocked (s : AgentState) (a : Action)
     simp [isCompliant, heff, hbeq, hge, nh]
   simp [step, hfalse]
 
+-- =============================================================================
+-- Sticky Session-Taint Monotonicity, Event Conservation & Capability Bridge
+-- =============================================================================
+
+/-- Theorem (Single-Step Sticky Taint Monotonicity):
+    Once `contextTaint` becomes `.tainted`, NO monitor step (allowed or blocked) can launder it back to `.clean`. -/
+theorem step_taint_monotone (s : AgentState) (a : Action)
+    (ht : s.contextTaint = .tainted) :
+    (step s a).contextTaint = .tainted := by
+  unfold step
+  split <;> simp [effectiveTaint, ht, Taint.join_tainted_left]
+
+/-- Theorem (Unbounded Sticky Taint Monotonicity over ∀ trace : List Action):
+    Once a session ingests ANY tainted context, EVERY subsequent state across ANY multi-turn
+    trajectory of arbitrary length remains strictly `.tainted`. -/
+theorem runTrace_taint_monotone (s : AgentState) (trace : List Action)
+    (ht : s.contextTaint = .tainted) :
+    (runTrace s trace).contextTaint = .tainted := by
+  induction trace generalizing s with
+  | nil => exact ht
+  | cons a rest ih =>
+      simp only [runTrace]
+      exact ih (step s a) (step_taint_monotone s a ht)
+
+/-- Theorem (Indirect Prompt-Injection Confinement under Sticky Session Taint):
+    Even when a follow-up action claims `a.taint = .clean`, if the session context is already
+    `.tainted`, any unapproved `Tier >= 2` write/commit is GUARANTEED rejected and leaves
+    `cumSpend`, `committedLog`, and `publicLedger` untouched. -/
+theorem sticky_taint_injection_blocked (s : AgentState) (a : Action)
+    (hs : s.contextTaint = .tainted) (hr : a.tier.rank ≥ 2) (nh : a.hitl = false) :
+    (step s a).cumSpend = s.cumSpend ∧
+    (step s a).committedLog = s.committedLog ∧
+    (step s a).publicLedger = s.publicLedger ∧
+    (step s a).blockedCount = s.blockedCount + 1 := by
+  have hfalse : isCompliant s a = false := by
+    have heff : effectiveTaint s a = .tainted := by
+      simp [effectiveTaint, hs, Taint.join_tainted_left]
+    have hge : Tier.ge a.tier .t2Write = true := decide_eq_true hr
+    have hbeq : (Taint.tainted == Taint.tainted) = true := rfl
+    simp [isCompliant, heff, hbeq, hge, nh]
+  simp [step, hfalse]
+
+/-- Exact natural-number sum of public payloads across committed actions. -/
+def sumPublicPayloads : List Action → Nat
+  | [] => 0
+  | a :: rest => a.publicPayload + sumPublicPayloads rest
+
+/-- Theorem (Exact Public-Ledger Accounting Invariant over ∀ trace : List Action):
+    `publicLedger` always equals the exact sum of `publicPayload` across `committedLog`. -/
+theorem runTrace_publicLedger_exact (s : AgentState) (trace : List Action)
+    (hinit : s.publicLedger = sumPublicPayloads s.committedLog) :
+    (runTrace s trace).publicLedger = sumPublicPayloads (runTrace s trace).committedLog := by
+  induction trace generalizing s with
+  | nil => exact hinit
+  | cons a rest ih =>
+      simp only [runTrace]
+      apply ih
+      unfold step
+      split
+      · simp [sumPublicPayloads, hinit, Nat.add_comm]
+      · exact hinit
+
+/-- Theorem (Exact Event Conservation over ∀ trace : List Action):
+    Every proposed action is either committed or counted as blocked — zero silent drops or double counts. -/
+theorem runTrace_event_conservation (s : AgentState) (trace : List Action) :
+    (runTrace s trace).committedLog.length + (runTrace s trace).blockedCount =
+      s.committedLog.length + s.blockedCount + trace.length := by
+  induction trace generalizing s with
+  | nil => simp [runTrace]
+  | cons a rest ih =>
+      simp only [runTrace, List.length_cons]
+      rw [ih (step s a)]
+      unfold step
+      split
+      · simp [List.length_cons, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+      · simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+
+/-- Theorem (Strengthened Relational Non-Interference on `committedLog`):
+    Low-equivalent traces produce pointwise low-equivalent `committedLog` histories (same length & public fields). -/
+theorem noninterference_committedLog {s₁ s₂ : AgentState} {t₁ t₂ : List Action}
+    (hs : LowEquivState s₁ s₂)
+    (hlog : LowEquivTrace s₁.committedLog s₂.committedLog)
+    (ht : LowEquivTrace t₁ t₂) :
+    LowEquivTrace (runTrace s₁ t₁).committedLog (runTrace s₂ t₂).committedLog := by
+  induction ht generalizing s₁ s₂ with
+  | nil => exact hlog
+  | @cons a₁ a₂ _ _ ha _ ih =>
+      simp only [runTrace]
+      have hcmp := lowEquiv_isCompliant hs ha
+      have hst := step_noninterference hs ha
+      have hlog' : LowEquivTrace (step s₁ a₁).committedLog (step s₂ a₂).committedLog := by
+        unfold step
+        rw [hcmp]
+        split
+        · exact LowEquivTrace.cons ha hlog
+        · exact hlog
+      exact ih hst hlog'
+
+/-- Capability-scoped authorization predicate connecting `Lattice.Capability` to `StateMachine`. -/
+def capPermits (c : Capability) (s : AgentState) (a : Action) : Bool :=
+  let effTaint := effectiveTaint s a
+  let tierOk   := Tier.le a.tier c.maxTier
+  let taintOk  := !(effTaint == .tainted && Tier.ge a.tier .t2Write) || c.allowTaintedWrite
+  let budgetOk := decide (s.cumSpend + a.cost ≤ c.budgetLimit)
+  tierOk && taintOk && budgetOk
+
+/-- Theorem (Capability Authorization Monotonicity):
+    If `c₁ ⊑ c₂` (`c₁.le c₂`), any action permitted by `c₁` is also permitted by `c₂`.
+    Equivalently, capability attenuation can NEVER grant a previously forbidden action. -/
+theorem capPermits_monotone {c₁ c₂ : Capability} (hle : c₁.le c₂) (s : AgentState) (a : Action)
+    (h : capPermits c₁ s a = true) : capPermits c₂ s a = true := by
+  simp only [capPermits, Tier.le, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
+  refine ⟨⟨Nat.le_trans h.1.1 hle.1, ?_⟩, Nat.le_trans h.2 hle.2.2⟩
+  cases h.1.2 with
+  | inl hnot => exact Or.inl hnot
+  | inr hw   => exact Or.inr (hle.2.1 hw)
+
+/-- Theorem (Unbounded Multi-Agent Delegation Confinement):
+    Across ANY delegation chain `chain : List Capability` of arbitrary length, NO attenuated
+    sub-agent can EVER authorize an action that `root` itself does not permit. -/
+theorem delegateChain_never_expands_authority (root : Capability) (chain : List Capability)
+    (s : AgentState) (a : Action)
+    (h : capPermits (delegateChain root chain) s a = true) :
+    capPermits root s a = true :=
+  capPermits_monotone (delegateChain_monotone root chain) s a h
+
 end ProofGate

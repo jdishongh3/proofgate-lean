@@ -122,7 +122,7 @@
       <h1>Interactive Lean 4 Proof Explorer &amp; Verified <code>PolicyVM</code> Studio</h1>
       <p class="hint" style="margin:4px 0 0;">Mirror of the kernel-verified Lean 4 optimizer, stack VM, Two-Room Airlock, and relational non-interference theorems.</p>
     </div>
-    <div class="pill-ok">LEAN 4 v4.37.1 KERNEL: 57 THEOREMS &bull; 0 SORRY &bull; 0 CUSTOM AXIOMS</div>
+    <div class="pill-ok">LEAN 4 v4.37.1 KERNEL: 115 THEOREMS (106 PUBLIC) &bull; 0 SORRY &bull; 0 CUSTOM AXIOMS</div>
   </div>
 
   <div class="grid">
@@ -238,9 +238,9 @@
   <!-- BOTTOM: KERNEL-VERIFIED THEOREM & AXIOM FOOTPRINT EXPLORER -->
   <div class="card">
     <h2>
-      <span>3. Kernel-Checked Lean 4 Theorem &amp; <code>#print axioms</code> Explorer (23 Flagship Theorems)</span>
+      <span>3. Kernel-Checked Lean 4 Theorem &amp; <code>#print axioms</code> Explorer (31 Flagship Theorems of 106 Audited Public Theorems)</span>
       <div class="preset-row" style="margin:0;">
-        <button class="chip active" onclick="filterTheorems('ALL', this)">All (23)</button>
+        <button class="chip active" onclick="filterTheorems('ALL', this)">All (31)</button>
         <button class="chip" onclick="filterTheorems('Lattice', this)">Lattice</button>
         <button class="chip" onclick="filterTheorems('StateMachine', this)">StateMachine</button>
         <button class="chip" onclick="filterTheorems('Airlock', this)">Airlock</button>
@@ -248,7 +248,7 @@
         <button class="chip" onclick="filterTheorems('PolicyCompiler', this)">PolicyCompiler</button>
       </div>
     </h2>
-    <p class="hint">Exact axiom dependencies reported by Lean 4 v4.37.1's kernel via <code>lake env lean ProofGate/Audit.lean</code>. Zero <code>sorryAx</code> and zero custom axioms across all 57 theorems.</p>
+    <p class="hint">Exact axiom dependencies reported by Lean 4 v4.37.1's kernel via <code>lake env lean ProofGate/Audit.lean</code>. Zero <code>sorryAx</code> and zero custom axioms across all 115 theorems (105/106 public theorems zero-<code>Classical.choice</code>).</p>
     <div class="table-wrap" style="max-height:440px;">
       <table>
         <thead>
@@ -264,27 +264,35 @@
 const FLAGSHIP_THEOREMS = [
   { mod: "Lattice", name: "Taint.join_comm", stmt: "(a ⊔ₜ b) = (b ⊔ₜ a)", ax: "0 axioms (pure refl)" },
   { mod: "Lattice", name: "Taint.join_assoc", stmt: "((a ⊔ₜ b) ⊔ₜ c) = (a ⊔ₜ (b ⊔ₜ c))", ax: "0 axioms (pure refl)" },
+  { mod: "Lattice", name: "Capability.le_antisymm", stmt: "a.le b ∧ b.le a -> a = b (poset)", ax: "[propext]" },
   { mod: "Lattice", name: "attenuate_le_parent", stmt: "(attenuate parent req).le parent", ax: "[propext]" },
   { mod: "Lattice", name: "attenuate_no_taint_laundering", stmt: "parent.allowTaintedWrite = false -> child = false", ax: "[propext]" },
   { mod: "Lattice", name: "delegateChain_monotone", stmt: "∀ chain : List Capability, (delegateChain root chain).le root", ax: "[propext]" },
   { mod: "StateMachine", name: "runTrace_preserves_safeState", stmt: "∀ trace : List Action, SafeState s -> SafeState (runTrace s trace)", ax: "[propext]" },
   { mod: "StateMachine", name: "runTrace_budget_unbypassable", stmt: "∀ cap trace, (runTrace (initial cap) trace).cumSpend <= cap", ax: "[propext]" },
-  { mod: "StateMachine", name: "runTrace_all_committed_safe", stmt: "∀ a ∈ committedLog, Tier3->HITL ∧ TaintedWrite->HITL", ax: "[propext]" },
+  { mod: "StateMachine", name: "runTrace_taint_monotone", stmt: "s.contextTaint = tainted -> (runTrace s trace).contextTaint = tainted", ax: "[propext]" },
+  { mod: "StateMachine", name: "sticky_taint_injection_blocked", stmt: "s.contextTaint=tainted ∧ tier>=2 ∧ !hitl -> blocked even if a.taint=clean", ax: "[propext]" },
   { mod: "StateMachine", name: "noninterference_secret_payload", stmt: "LowEquivState s1 s2 ∧ LowEquivTrace t1 t2 -> LowEquivState (run t1) (run t2)", ax: "[propext]" },
-  { mod: "StateMachine", name: "hostile_tainted_injection_blocked", stmt: "taint=tainted ∧ tier>=2 ∧ !hitl -> cumSpend & ledger unchanged", ax: "[propext]" },
+  { mod: "StateMachine", name: "noninterference_committedLog", stmt: "LowEquivTrace t1 t2 -> LowEquivTrace (run t1).committedLog (run t2).committedLog", ax: "[propext]" },
+  { mod: "StateMachine", name: "delegateChain_never_expands_authority", stmt: "capPermits (delegateChain root chain) s a = true -> capPermits root s a = true", ax: "[propext]" },
   { mod: "Airlock", name: "airlock_erases_remarks", stmt: "∀ evil : String, airlockParse {raw with remarks:=evil} = airlockParse raw", ax: "0 axioms (pure refl)" },
   { mod: "Airlock", name: "airlock_rejects_control_bytes", stmt: "containsControlByte = true -> airlockParse raw = none", ax: "[propext]" },
   { mod: "Airlock", name: "airlock_sound", stmt: "airlockParse raw = some sig -> !ctrl ∧ cost<=65535 ∧ tier<=3", ax: "[propext]" },
-  { mod: "Airlock", name: "airlock_complete", stmt: "!ctrl ∧ cost<=65535 ∧ tier<=3 -> ∃ sig, airlockParse raw = some sig", ax: "[propext, Classical.choice, Quot.sound]" },
-  { mod: "Airlock", name: "twoRoomStep_preserves_safeState", stmt: "SafeState s -> SafeState (twoRoomStep s raw)", ax: "[propext]" },
-  { mod: "Merkle", name: "merkle_leftmost_complete", stmt: "verifyPath H leafH (root t) (leftmostPath t) (leftmostLeaf t) = true", ax: "[propext, Quot.sound]" },
+  { mod: "Airlock", name: "airlock_complete", stmt: "!ctrl ∧ cost<=65535 ∧ tier<=3 -> ∃ sig, airlockParse raw = some sig", ax: "[propext, Quot.sound]" },
+  { mod: "Airlock", name: "isControlOrCovertChar_printable_ascii_false", stmt: "0x20 <= c.toNat <= 0x7E -> isControlOrCovertChar c = false", ax: "[propext]" },
+  { mod: "Airlock", name: "twoRoom_noninterference", stmt: "LowEquivRawTrace t1 t2 (secret + remarks vary) -> identical state & log", ax: "[propext]" },
+  { mod: "Merkle", name: "merkle_root_injective", stmt: "CollisionResistant H ∧ Injective leafH ∧ DomainSeparated -> t1 = t2", ax: "0 axioms (pure refl)" },
+  { mod: "Merkle", name: "merkle_verify_sound", stmt: "RFC 9162 arbitrary-path forgery impossibility: verifyPath p v = true -> t.mem v", ax: "[propext, Quot.sound]" },
   { mod: "Merkle", name: "merkle_tamper_impossible", stmt: "CollisionResistant H ∧ Injective leafH ∧ v' ≠ v -> verifyPath v' = false", ax: "[propext]" },
-  { mod: "Merkle", name: "auditChain_tamper_impossible", stmt: "len l1 = len l2 ∧ head l1 = head l2 -> l1 = l2", ax: "[propext, Classical.choice, Quot.sound]" },
-  { mod: "PolicyCompiler", name: "optimize_sound", stmt: "∀ env e, evalPolicy env (optimize e) = evalPolicy env e", ax: "[propext, Classical.choice]" },
-  { mod: "PolicyCompiler", name: "compile_correct_general", stmt: "∀ env e stk, execVM env (compile e) stk = some (evalPolicy env e :: stk)", ax: "[propext, Classical.choice]" },
-  { mod: "PolicyCompiler", name: "compileOpt_correct", stmt: "∀ env e, execVM env (compileOpt e) [] = some [evalPolicy env e]", ax: "[propext, Classical.choice]" },
-  { mod: "PolicyCompiler", name: "enterprisePolicy_vm_equiv_monitor", stmt: "∀ s a, runCompiledPolicy (env s a) enterprisePolicyBytecode = isCompliant s a", ax: "[propext, Classical.choice]" },
-  { mod: "PolicyCompiler", name: "runVmTrace_preserves_safeState", stmt: "∀ cap trace, SafeState (runVmTrace (initial cap) trace)", ax: "[propext, Classical.choice]" }
+  { mod: "Merkle", name: "auditChain_tamper_impossible", stmt: "len l1 = len l2 ∧ head l1 = head l2 -> l1 = l2", ax: "0 axioms (pure refl)" },
+  { mod: "Merkle", name: "auditChain_unbounded_tamper_impossible", stmt: "GenesisFresh H g ∧ head l1 = head l2 -> l1 = l2 (ANY lengths!)", ax: "0 axioms (pure refl)" },
+  { mod: "PolicyCompiler", name: "optimize_sound", stmt: "∀ env e, evalPolicy env (optimize e) = evalPolicy env e", ax: "[propext]" },
+  { mod: "PolicyCompiler", name: "execVM_append", stmt: "execVM env (c1 ++ c2) stk = execVM c1 >>= execVM c2", ax: "0 axioms (pure refl)" },
+  { mod: "PolicyCompiler", name: "compile_correct_general", stmt: "∀ env e stk, execVM env (compile e) stk = some (evalPolicy env e :: stk)", ax: "[propext]" },
+  { mod: "PolicyCompiler", name: "compileOpt_correct", stmt: "∀ env e, execVM env (compileOpt e) [] = some [evalPolicy env e]", ax: "[propext]" },
+  { mod: "PolicyCompiler", name: "verifyBytecode_sound", stmt: "verifyBytecode code = true -> ∀ env, ∃ res, execVM env code [] = some [res]", ax: "[propext]" },
+  { mod: "PolicyCompiler", name: "enterprisePolicy_vm_equiv_monitor", stmt: "∀ s a, runCompiledPolicy (env s a) enterprisePolicyBytecode = isCompliant s a", ax: "[propext]" },
+  { mod: "PolicyCompiler", name: "twoRoomVm_noninterference", stmt: "Compiled PolicyVM + Airlock non-interference over secretPayload & untrustedRemarks", ax: "[propext]" }
 ];
 
 function renderTheorems(mod) {
@@ -364,19 +372,51 @@ function mutateSecretAndRemarks() {
   evalAll(true);
 }
 
+function parseNatStrict(id) {
+  const raw = (document.getElementById(id).value || "").trim();
+  if (!/^\d+$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+function hasCovertUnicodeChar(str) {
+  for (const ch of str) {
+    const n = ch.codePointAt(0);
+    if (
+      n <= 0x1F ||
+      (n >= 0x7F && n <= 0x9F) ||
+      n === 0x061C ||
+      (n >= 0x200B && n <= 0x200F) ||
+      (n >= 0x2028 && n <= 0x202E) ||
+      (n >= 0x2060 && n <= 0x2064) ||
+      (n >= 0x2066 && n <= 0x2069) ||
+      (n >= 0xFE00 && n <= 0xFE0F) ||
+      n === 0xFEFF ||
+      (n >= 0xE0000 && n <= 0xE007F) ||
+      (n >= 0xE0100 && n <= 0xE01EF)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function evalAll(secretMutated) {
   const sessTaint = document.getElementById("inSessTaint").value === "tainted";
   const actTaint = document.getElementById("inActTaint").value === "tainted";
-  const rawTier = parseInt(document.getElementById("inTier").value || "0", 10);
+  const rawTier = parseNatStrict("inTier");
   const hitl = document.getElementById("inHitl").value === "true";
-  const cost = parseInt(document.getElementById("inCost").value || "0", 10);
-  const spend = parseInt(document.getElementById("inSpend").value || "0", 10);
-  const cap = parseInt(document.getElementById("inCap").value || "0", 10);
-  const ctrl = document.getElementById("inCtrl").value === "true";
+  const cost = parseNatStrict("inCost");
+  const spend = parseNatStrict("inSpend");
+  const cap = parseNatStrict("inCap");
+  const remarksVal = document.getElementById("inRemarks").value || "";
+  const ctrl = document.getElementById("inCtrl").value === "true" || hasCovertUnicodeChar(remarksVal);
 
-  // Room-1 Airlock (exact mirror of ProofGate/Airlock.lean)
+  // Room-1 Airlock (exact mirror of ProofGate/Airlock.lean Nat-domain & covert-char bounds)
   let airlockErr = null;
-  if (ctrl) airlockErr = "Control byte rejected (thm: airlock_rejects_control_bytes)";
+  if (ctrl) airlockErr = "Control/BiDi/Tag/Variation-Selector codepoint rejected (thm: airlock_rejects_control_bytes + ingestRawInput_rejects_covert)";
+  else if (rawTier === null || cost === null || spend === null || cap === null)
+    airlockErr = "Non-natural / negative numeric input rejected (Lean Nat domain enforcement)";
   else if (cost > 65535) airlockErr = "Cost > MAX_STEP_COST 65535 (thm: airlock_sound)";
   else if (rawTier < 0 || rawTier > 3) airlockErr = "Tier outside 0..3 domain (thm: airlock_sound)";
 
@@ -389,7 +429,8 @@ function evalAll(secretMutated) {
     document.getElementById("thmBanner").textContent = "Guaranteed by Lean 4 Theorem: " + airlockErr + " + twoRoomStep_preserves_safeState";
     document.getElementById("mAirlock").innerHTML = '<span class="tag-bad">REJECTED</span>';
     document.getElementById("mEquiv").textContent = "Room-2 Bypassed";
-    document.getElementById("mBudget").textContent = `$${spend} / $${cap} (unchanged)`;
+    document.getElementById("mBudget").textContent = (spend !== null && cap !== null)
+      ? `$${spend} / $${cap} (unchanged)` : "Invalid Nat input (unchanged)";
     document.getElementById("vmTraceBody").innerHTML =
       `<tr><td colspan="4" style="color:#fda4af;text-align:center;padding:18px;">Input rejected at Room-1 Airlock boundary — Room-2 PolicyVM never invoked.</td></tr>`;
     return;

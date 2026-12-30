@@ -23,24 +23,154 @@ jobs:
             | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Verify zero sorry, zero custom axioms, and zero external packages
+      - name: Verify zero sorry, zero custom axioms, zero unsound escapes, and zero external packages
         run: |
           python3 - <<'PY'
           import pathlib, re
+
+          def strip_lean_comments_and_strings(src: str) -> str:
+              """Single-pass Lean 4 lexical stripper handling nested /- ... -/, --, char literals,
+              raw strings r#"..."#, normal strings, and s!"... {CODE} ..." interpolations."""
+              out = []
+              i = 0
+              n = len(src)
+
+              def scan_interp_string(idx: int) -> int:
+                  # idx points just after opening '"' of s!"
+                  out.append(' "" ')
+                  while idx < n:
+                      ch = src[idx]
+                      if ch == "\\" and idx + 1 < n:
+                          idx += 2
+                      elif ch == '"':
+                          return idx + 1
+                      elif ch == "{":
+                          if idx + 1 < n and src[idx + 1] == "{":
+                              idx += 2
+                          else:
+                              out.append(" ( ")
+                              idx = scan_code(idx + 1, stop_on_rbrace=True)
+                              out.append(" ) ")
+                      else:
+                          idx += 1
+                  raise SystemExit("Unterminated interpolated Lean 4 string literal!")
+
+              def scan_code(idx: int, stop_on_rbrace: bool = False) -> int:
+                  brace_depth = 0
+                  while idx < n:
+                      if stop_on_rbrace and src[idx] == "}" and brace_depth == 0:
+                          return idx + 1
+                      # Nested block comment /- ... -/
+                      if src[idx:idx+2] == "/-":
+                          depth = 1
+                          idx += 2
+                          while idx < n and depth > 0:
+                              if src[idx:idx+2] == "/-":
+                                  depth += 1
+                                  idx += 2
+                              elif src[idx:idx+2] == "-/":
+                                  depth -= 1
+                                  idx += 2
+                              else:
+                                  idx += 1
+                          if depth != 0:
+                              raise SystemExit("Unterminated Lean 4 block comment!")
+                          out.append(" ")
+                          continue
+                      # Line comment -- ...
+                      if src[idx:idx+2] == "--":
+                          j = src.find("\n", idx)
+                          if j == -1:
+                              return n
+                          out.append("\n")
+                          idx = j + 1
+                          continue
+                      # Raw string literal r#"..."# (with k >= 1 hashes)
+                      if src[idx] == "r" and idx + 1 < n and src[idx + 1] == "#" and (
+                          idx == 0 or not (src[idx - 1].isalnum() or src[idx - 1] in "_'")
+                      ):
+                          j = idx + 1
+                          while j < n and src[j] == "#":
+                              j += 1
+                          if j < n and src[j] == '"':
+                              hashes = "#" * (j - (idx + 1))
+                              end_marker = '"' + hashes
+                              end_pos = src.find(end_marker, j + 1)
+                              if end_pos == -1:
+                                  raise SystemExit("Unterminated Lean 4 raw string literal!")
+                              out.append(' "" ')
+                              idx = end_pos + len(end_marker)
+                              continue
+                      # Interpolated string literal s!"..." (preserve live code inside {...}!)
+                      if src[idx:idx+3] == 's!"' and (
+                          idx == 0 or not (src[idx - 1].isalnum() or src[idx - 1] in "_'")
+                      ):
+                          idx = scan_interp_string(idx + 3)
+                          continue
+                      # Normal string literal "..."
+                      if src[idx] == '"':
+                          out.append(' "" ')
+                          idx += 1
+                          while idx < n:
+                              if src[idx] == "\\" and idx + 1 < n:
+                                  idx += 2
+                              elif src[idx] == '"':
+                                  idx += 1
+                                  break
+                              else:
+                                  idx += 1
+                          else:
+                              raise SystemExit("Unterminated Lean 4 string literal!")
+                          continue
+                      # Character literal 'x' or '\x' (not an identifier prime suffix like x')
+                      if src[idx] == "'" and (
+                          idx == 0 or not (src[idx - 1].isalnum() or src[idx - 1] in "_'")
+                      ):
+                          if idx + 2 < n and src[idx + 1] == "\\":
+                              j = idx + 2
+                              while j < n and src[j] != "'" and src[j] != "\n":
+                                  j += 1
+                              if j < n and src[j] == "'":
+                                  out.append(" '' ")
+                                  idx = j + 1
+                                  continue
+                          elif idx + 2 < n and src[idx + 2] == "'" and src[idx + 1] != "\n":
+                              out.append(" '' ")
+                              idx = idx + 3
+                              continue
+                      if stop_on_rbrace:
+                          if src[idx] == "{":
+                              brace_depth += 1
+                          elif src[idx] == "}":
+                              brace_depth -= 1
+                      out.append(src[idx])
+                      idx += 1
+                  if stop_on_rbrace:
+                      raise SystemExit("Unterminated interpolation brace in Lean 4 string!")
+                  return idx
+
+              scan_code(0, stop_on_rbrace=False)
+              return "".join(out)
+
           for path in sorted(pathlib.Path(".").rglob("*.lean")):
               if ".lake" in path.parts:
                   continue
-              src = path.read_text(encoding="utf-8")
-              # Strip block comments, line comments, and string literals before token check
-              src = re.sub(r"/-.*?-/", "", src, flags=re.S)
-              src = re.sub(r"--.*", "", src)
-              src = re.sub(r'"(?:\\.|[^"\\])*"', '""', src)
-              if re.search(r"\b(sorry|admit|axiom)\b", src):
-                  raise SystemExit(f"Forbidden sorry/admit/axiom token in {path}")
+              raw = path.read_text(encoding="utf-8")
+              clean = strip_lean_comments_and_strings(raw)
+              if re.search(
+                  r"\b(sorry|sorryAx|admit|axiom|implemented_by|extern|unsafe|native_decide|unsafeCast|lcProof)\b"
+                  r"|Lean\.(ofReduceBool|trustCompiler)\b",
+                  clean,
+              ):
+                  raise SystemExit(f"Forbidden unsound token in {path}")
+              if path.parts[0] == "ProofGate" and re.search(r"\b(partial|opaque)\b", clean):
+                  raise SystemExit(f"Forbidden partial/opaque declaration in proof library {path}")
+
           lakefile = pathlib.Path("lakefile.toml").read_text(encoding="utf-8")
-          if "[[require]]" in lakefile:
-              raise SystemExit("External Lake dependency found!")
-          print("Source hygiene verified: 0 sorry, 0 custom axioms, 0 external packages.")
+          lakefile_no_comments = re.sub(r"#.*", "", lakefile)
+          if re.search(r"\brequire\b", lakefile_no_comments):
+              raise SystemExit("External Lake dependency found in lakefile.toml!")
+          print("Source hygiene verified: 0 sorry, 0 custom axioms, 0 unsound escapes, 0 external packages.")
           PY
 
       - name: Kernel-check all theorems & compile native verified binary (`lake build`)
@@ -48,20 +178,91 @@ jobs:
           lean --version
           lake build
 
-      - name: Kernel-verified `#print axioms` audit across all 23 flagship theorems
+      - name: Strict kernel-verified `#print axioms` allowlist audit across 100% of public theorems
         run: |
           OUT=$(lake env lean ProofGate/Audit.lean 2>&1)
           echo "$OUT"
-          if echo "$OUT" | grep -qi "sorry"; then
-            echo "ERROR: sorryAx detected by Lean 4 kernel!" >&2
-            exit 1
-          fi
-          echo "Kernel axiom audit passed cleanly."
+          AUDIT_OUT="$OUT" python3 - <<'PY'
+          import os, pathlib, re
 
-      - name: Execute verified native CLI (compile, demo, 10k differential fuzz, theorems)
+          ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+          out = os.environ["AUDIT_OUT"]
+          audited = {}
+          for line in out.splitlines():
+              line = line.strip()
+              if not line:
+                  continue
+              m0 = re.match(r"^'([^']+)' does not depend on any axioms$", line)
+              m1 = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", line)
+              if m0:
+                  audited[m0.group(1)] = set()
+              elif m1:
+                  axioms = {a.strip() for a in m1.group(2).split(",") if a.strip()}
+                  bad = axioms - ALLOWED
+                  if bad:
+                      raise SystemExit(f"Forbidden axioms in {m1.group(1)}: {sorted(bad)}")
+                  audited[m1.group(1)] = axioms
+              else:
+                  raise SystemExit(f"Unexpected output from Audit.lean: {line}")
+
+          def strip_comments(src: str) -> str:
+              res, i, n = [], 0, len(src)
+              while i < n:
+                  if src[i:i+2] == "/-":
+                      depth, i = 1, i + 2
+                      while i < n and depth > 0:
+                          if src[i:i+2] == "/-":
+                              depth += 1; i += 2
+                          elif src[i:i+2] == "-/":
+                              depth -= 1; i += 2
+                          else:
+                              if src[i] == "\n":
+                                  res.append("\n")
+                              i += 1
+                  elif src[i:i+2] == "--":
+                      j = src.find("\n", i)
+                      if j == -1:
+                          break
+                      res.append("\n"); i = j + 1
+                  else:
+                      res.append(src[i]); i += 1
+              return "".join(res)
+
+          expected = set()
+          for path in sorted(pathlib.Path("ProofGate").glob("*.lean")):
+              if path.name == "Audit.lean":
+                  continue
+              ns = []
+              for line in strip_comments(path.read_text(encoding="utf-8")).splitlines():
+                  m_ns = re.match(r"^\s*namespace\s+([A-Za-z0-9_.]+)", line)
+                  if m_ns:
+                      ns.append(m_ns.group(1))
+                  m_end = re.match(r"^\s*end\s+([A-Za-z0-9_.]+)", line)
+                  if m_end and ns and ns[-1] == m_end.group(1):
+                      ns.pop()
+                  m_thm = re.match(
+                      r"^\s*(?:@\[[^\]]+\]\s*)?(?:(private|protected)\s+)?(?:theorem|lemma)\s+([A-Za-z0-9_.'?]+)",
+                      line,
+                  )
+                  if m_thm and m_thm.group(1) != "private":
+                      expected.add(".".join(ns + [m_thm.group(2)]))
+
+          missing = sorted(expected - set(audited.keys()))
+          if missing:
+              raise SystemExit(f"Public theorems missing from ProofGate/Audit.lean: {missing}")
+          print(f"Kernel axiom allowlist audit passed cleanly for all {len(audited)} public theorems.")
+          PY
+
+      - name: Execute verified native CLI (compile, demo, 10k differential fuzz, verify, theorems, fail-closed args)
         run: |
           ls -lh .lake/build/bin/proofgate
           ./.lake/build/bin/proofgate compile
           ./.lake/build/bin/proofgate demo
           ./.lake/build/bin/proofgate fuzz
+          ./.lake/build/bin/proofgate verify
           ./.lake/build/bin/proofgate theorems
+          ./.lake/build/bin/proofgate --help
+          if ./.lake/build/bin/proofgate --invalid-unknown-flag >/dev/null 2>&1; then
+            echo "ERROR: CLI accepted invalid flag!" >&2
+            exit 1
+          fi

@@ -106,6 +106,20 @@ theorem meet_assoc (a b c : Tier) : meet (meet a b) c = meet a (meet b c) := by
 theorem meet_idem (a : Tier) : meet a a = a := by
   cases a <;> rfl
 
+theorem fromNat?_rank (t : Tier) : fromNat? t.rank = some t := by
+  cases t <;> rfl
+
+theorem le_refl (t : Tier) : le t t = true := by
+  cases t <;> rfl
+
+theorem le_trans {a b c : Tier} (hab : le a b = true) (hbc : le b c = true) :
+    le a c = true := by
+  cases a <;> cases b <;> cases c <;>
+    first | rfl | exact Bool.noConfusion hab | exact Bool.noConfusion hbc
+
+theorem ge_t0Read (t : Tier) : ge t .t0Read = true := by
+  cases t <;> rfl
+
 end Tier
 
 /-- Delegatable agent capability token subject to strict monotonic attenuation. -/
@@ -133,6 +147,22 @@ theorem Capability.le_refl (c : Capability) : c.le c :=
 theorem Capability.le_trans {a b c : Capability} (hab : a.le b) (hbc : b.le c) : a.le c :=
   ⟨Nat.le_trans hab.1 hbc.1, fun h => hbc.2.1 (hab.2.1 h), Nat.le_trans hab.2.2 hbc.2.2⟩
 
+/-- Theorem: `Capability.le` is antisymmetric, establishing a genuine partial order (poset). -/
+theorem Capability.le_antisymm {a b : Capability} (hab : a.le b) (hba : b.le a) : a = b := by
+  cases a with
+  | mk t₁ w₁ b₁ =>
+      cases b with
+      | mk t₂ w₂ b₂ =>
+          have ht : t₁ = t₂ := Tier.rank_injective (Nat.le_antisymm hab.1 hba.1)
+          have hw : w₁ = w₂ := by
+            cases w₁ <;> cases w₂
+            · rfl
+            · exact (Bool.noConfusion (hba.2.1 rfl))
+            · exact (Bool.noConfusion (hab.2.1 rfl))
+            · rfl
+          have hb : b₁ = b₂ := Nat.le_antisymm hab.2.2 hba.2.2
+          subst ht; subst hw; subst hb; rfl
+
 /-- Theorem: Single delegation step can NEVER escalate tier, budget, or tainted-write authority. -/
 theorem attenuate_le_parent (parent req : Capability) : (attenuate parent req).le parent := by
   refine ⟨Tier.meet_le_left _ _, ?_, Nat.min_le_left _ _⟩
@@ -152,6 +182,31 @@ theorem attenuate_no_taint_laundering (parent req : Capability)
     (h : parent.allowTaintedWrite = false) :
     (attenuate parent req).allowTaintedWrite = false := by
   simp [attenuate, h]
+
+/-- Theorem: `attenuate` is commutative (`a ⊓ b = b ⊓ a`). -/
+theorem attenuate_comm (a b : Capability) : attenuate a b = attenuate b a := by
+  cases a with
+  | mk ta wa ba =>
+      cases b with
+      | mk tb wb bb =>
+          simp only [attenuate, Tier.meet_comm, Bool.and_comm, Nat.min_comm]
+
+/-- Theorem: `attenuate` is associative (`(a ⊓ b) ⊓ c = a ⊓ (b ⊓ c)`). -/
+theorem attenuate_assoc (a b c : Capability) :
+    attenuate (attenuate a b) c = attenuate a (attenuate b c) := by
+  cases a with
+  | mk ta wa ba =>
+      cases b with
+      | mk tb wb bb =>
+          cases c with
+          | mk tc wc bc =>
+              simp only [attenuate, Tier.meet_assoc, Bool.and_assoc, Nat.min_assoc]
+
+/-- Theorem: `attenuate` is idempotent (`a ⊓ a = a`). -/
+theorem attenuate_idem (a : Capability) : attenuate a a = a := by
+  cases a with
+  | mk ta wa ba =>
+      simp only [attenuate, Tier.meet_idem, Bool.and_self, Nat.min_self]
 
 /-- Transitive multi-agent delegation across an arbitrary list of downstream hops. -/
 def delegateChain (root : Capability) : List Capability → Capability

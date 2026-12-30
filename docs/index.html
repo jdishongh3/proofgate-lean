@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>proofgate-lean — Machine-Checked Lean 4 Formal Security Proofs &amp; Verified Policy Compiler</title>
-<meta name="description" content="57 kernel-checked Lean 4 theorems (0 sorry, 0 custom axioms, 0 dependencies) proving unbounded AI agent safety, relational non-interference, capability monotonicity, Dolev-Yao Merkle tamper-impossibility, and CompCert-style verified policy compilation.">
+<meta name="description" content="115 kernel-checked Lean 4 theorems (106 public, 0 sorry, 0 custom axioms, 0 dependencies) proving unbounded AI agent safety, sticky taint confinement, relational non-interference, capability monotonicity, RFC 9162 Dolev-Yao Merkle forgery impossibility, and CompCert-style verified policy compilation with static bytecode verification.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "proofgate-lean",
-  "description": "Zero-dependency 100% pure Lean 4 mechanized formal security proofs (57 theorems, 0 sorry) and CompCert-style verified optimizing AI agent policy compiler.",
+  "description": "Zero-dependency 100% pure Lean 4 mechanized formal security proofs (115 theorems, 0 sorry) and CompCert-style verified optimizing AI agent policy compiler with static bytecode verifier.",
   "codeRepository": "https://github.com/jdishongh3/proofgate-lean",
   "programmingLanguage": "Lean",
   "license": "https://opensource.org/licenses/MIT",
@@ -121,9 +121,9 @@
 <main>
   <div class="badge-row">
     <span class="badge lean">100.0% Pure Lean 4 v4.37.1 • 0 External Packages</span>
-    <span class="badge ok">57 Machine-Checked Theorems • 0 sorry • 0 Custom Axioms</span>
-    <span class="badge">CompCert-Style Verified Policy Compiler</span>
-    <span class="badge">2.10M Evals/Sec Extracted Native Binary</span>
+    <span class="badge ok">115 Machine-Checked Theorems (106 Public) • 0 sorry • 0 Custom Axioms</span>
+    <span class="badge">CompCert-Style Verified Policy Compiler + Static Bytecode Verifier</span>
+    <span class="badge">2.09M Dual-Execution Evals/Sec Native Binary</span>
   </div>
 
   <h1>Mechanized <span class="grad">Lean 4 Security Proofs</span> &amp; Verified AI Policy Compiler</h1>
@@ -143,23 +143,23 @@
   <div class="kpi-grid">
     <div class="kpi">
       <div class="label">Kernel-Checked Proofs</div>
-      <div class="val" style="color:var(--ok);">57</div>
-      <div class="sub">Zero sorry &bull; Zero admit &bull; 5 Lean 4 modules</div>
+      <div class="val" style="color:var(--ok);">115</div>
+      <div class="sub">106 public + 9 private &bull; Zero sorry &bull; 5 Lean 4 modules</div>
     </div>
     <div class="kpi">
       <div class="label">Custom Axioms</div>
       <div class="val" style="color:var(--accent-2);">0</div>
-      <div class="sub">15 flagship theorems constructive ([propext] / 0)</div>
+      <div class="sub">105/106 public zero-Classical.choice (29 zero-axiom, 66 [propext])</div>
     </div>
     <div class="kpi">
       <div class="label">Compiled Bytecode</div>
       <div class="val" style="color:var(--accent);">11 ops</div>
-      <div class="sub">Folded 15 &rarr; 11 with proven VM == Spec</div>
+      <div class="sub">Folded 15 &rarr; 11 &bull; Static stack verifier PASS</div>
     </div>
     <div class="kpi">
       <div class="label">Extracted Native Speed</div>
-      <div class="val" style="color:var(--ok);">2.10M/s</div>
-      <div class="sub">10,000 differential steps in 4.77 ms (0 diffs)</div>
+      <div class="val" style="color:var(--ok);">2.09M/s</div>
+      <div class="sub">10,000 dual-execution steps in 4.79 ms (0 diffs)</div>
     </div>
     <div class="kpi">
       <div class="label">External Dependencies</div>
@@ -212,7 +212,7 @@
 
         <rect x="702" y="24" width="182" height="186" rx="12" fill="#0d1324" stroke="#10b981" stroke-width="1.6"/>
         <text x="793" y="52" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="12" font-weight="bold">4. LEAN 4 KERNEL</text>
-        <text x="793" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">57 Proven Theorems</text>
+        <text x="793" y="78" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="11">115 Proven Theorems</text>
         <text x="793" y="102" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Unbounded Traces</text>
         <text x="793" y="120" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Non-Interference</text>
         <text x="793" y="138" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">Merkle + Airlock</text>
@@ -241,11 +241,11 @@
           <tr><th>Module</th><th>Theorems</th><th>Key Machine-Checked Security Guarantees</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>ProofGate/Lattice.lean</code></td><td><code>21</code></td><td><code>Taint</code> join-semilattice, <code>Tier</code> meet-semilattice, <code>attenuate_no_taint_laundering</code>, and unbounded <code>delegateChain_monotone</code> across any delegation chain length.</td></tr>
-          <tr><td><code>ProofGate/StateMachine.lean</code></td><td><code>14</code></td><td>Unbounded induction <code>runTrace_preserves_safeState</code> (<code>&forall; trace : List Action</code>), <code>runTrace_budget_unbypassable</code>, Tier-3 HITL unbypassability, and two-execution relational <code>noninterference_secret_payload</code>.</td></tr>
-          <tr><td><code>ProofGate/PolicyCompiler.lean</code></td><td><code>12</code></td><td>CompCert-style <code>optimize_sound</code>, <code>compile_correct_general</code>, <code>compileOpt_correct</code>, <code>enterprisePolicy_vm_equiv_monitor</code>, and <code>runVmTrace_preserves_safeState</code>.</td></tr>
-          <tr><td><code>ProofGate/Airlock.lean</code></td><td><code>5</code></td><td>Zero-axiom Semantic Bandwidth Starvation (<code>airlock_erases_remarks</code>), <code>airlock_rejects_control_bytes</code>, <code>airlock_sound</code>, <code>airlock_complete</code>, and Two-Room composition safety.</td></tr>
-          <tr><td><code>ProofGate/Merkle.lean</code></td><td><code>5</code></td><td>Dolev-Yao <code>foldPath_injective</code>, <code>merkle_leftmost_complete</code>, arbitrary-depth <code>merkle_tamper_impossible</code>, and <code>auditChain_tamper_impossible</code>.</td></tr>
+          <tr><td><code>ProofGate/Lattice.lean</code></td><td><code>29</code></td><td><code>Taint</code> join-semilattice, <code>Tier</code> meet-semilattice, <code>Capability</code> poset &amp; meet-semilattice (<code>attenuate_{comm,assoc,idem}</code>), <code>attenuate_no_taint_laundering</code>, and unbounded <code>delegateChain_monotone</code>.</td></tr>
+          <tr><td><code>ProofGate/StateMachine.lean</code></td><td><code>22</code></td><td>Unbounded <code>runTrace_preserves_safeState</code>, <code>runTrace_budget_unbypassable</code>, sticky taint (<code>runTrace_taint_monotone</code>, <code>sticky_taint_injection_blocked</code>), event conservation, <code>committedLog</code> non-interference, and <code>delegateChain_never_expands_authority</code>.</td></tr>
+          <tr><td><code>ProofGate/PolicyCompiler.lean</code></td><td><code>29</code></td><td>Zero-<code>Classical.choice</code> CompCert-style <code>optimize_sound</code>, linear <code>O(n)</code> <code>@[csimp]</code> codegen, <code>compileOpt_correct</code>, static bytecode stack verifier (<code>verifyBytecode_sound</code>), and Two-Room VM safety &amp; non-interference (<code>twoRoomVm_noninterference</code>).</td></tr>
+          <tr><td><code>ProofGate/Airlock.lean</code></td><td><code>17</code></td><td>Zero-axiom Semantic Bandwidth Starvation (<code>airlock_erases_remarks</code>), O(1)-space UTF-8 covert-channel scanner (C0/BiDi/Tags/Variation Selectors) with proven zero-FP printable ASCII theorem, unbounded Two-Room safety, and <code>twoRoom_noninterference</code>.</td></tr>
+          <tr><td><code>ProofGate/Merkle.lean</code></td><td><code>18</code></td><td>RFC 9162 domain-separated <code>merkle_root_injective</code> (0 axioms), arbitrary-path forgery impossibility (<code>merkle_verify_sound</code>), linear <code>O(D)</code> <code>findPathFast?</code>, general completeness, and unbounded-length <code>auditChain_unbounded_tamper_impossible</code> (0 axioms).</td></tr>
         </tbody>
       </table>
     </div>
